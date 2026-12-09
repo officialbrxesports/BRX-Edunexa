@@ -17,7 +17,6 @@ import type { Request } from 'express';
 
 import { PrismaService } from '../../prisma/prisma.service';
 import { AttemptLimiter } from '../../common/security/attempt-limiter';
-import { missingJoinDocuments } from './staff-joining-profiles';
 import {
   StaffJoiningService,
   type StaffApplicationInput,
@@ -102,7 +101,7 @@ export class PublicStaffJoiningController {
         city: institution.city,
         state: institution.state,
       },
-      profiles: this.joining.profiles(),
+      profiles: await this.joining.profiles(institution.id),
     };
   }
 
@@ -182,7 +181,11 @@ export class PublicStaffJoiningController {
         details: a.details,
       },
       uploadedTypes: uploaded,
-      missingRequired: missingJoinDocuments(a.role, uploaded),
+      missingRequired: await this.joining.missingDocs(
+        institution.id,
+        a.role,
+        uploaded,
+      ),
     };
   }
 

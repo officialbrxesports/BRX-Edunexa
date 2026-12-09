@@ -71,6 +71,8 @@ export type Profile = {
   instructions: string[];
   requiresPreviousSchool: boolean;
   requiresDeclarationName: boolean;
+  /** Short form: only the basic fields, no extra sections. */
+  compact?: boolean;
 };
 
 /* ---------- small builders ---------- */

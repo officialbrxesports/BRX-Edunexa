@@ -163,7 +163,8 @@ export class ProgramAdmissionsService {
     if (!phone || !/^[0-9+\-\s]{7,20}$/.test(phone)) {
       throw new BadRequestException('Enter a valid mobile number.');
     }
-    if (!email || !EMAIL.test(email)) {
+    // Coaching forms keep the email optional.
+    if (email ? !EMAIL.test(email) : kind !== 'COACHING') {
       throw new BadRequestException('A valid email address is required.');
     }
     if (!targetId) {
@@ -212,20 +213,24 @@ export class ProgramAdmissionsService {
 
     const checked = validateDetails(profileForKind(kind), input.details);
 
-    const existingUser = await this.prisma.users.findUnique({
-      where: { email },
-      select: { id: true },
-    });
+    const existingUser = email
+      ? await this.prisma.users.findUnique({
+          where: { email },
+          select: { id: true },
+        })
+      : null;
 
-    const existingApplication = await this.prisma.program_applications.findFirst({
-      where: {
-        institutionId,
-        studentEmail: email,
-        targetId,
-        status: { in: OPEN_STATUSES as never[] },
-      },
-      select: { id: true },
-    });
+    const existingApplication = email
+      ? await this.prisma.program_applications.findFirst({
+          where: {
+            institutionId,
+            studentEmail: email,
+            targetId,
+            status: { in: OPEN_STATUSES as never[] },
+          },
+          select: { id: true },
+        })
+      : null;
 
     if (existingUser || existingApplication) {
       throw new ConflictException(

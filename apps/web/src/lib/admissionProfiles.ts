@@ -65,6 +65,7 @@ export type AdmissionProfile = {
   instructions: string[];
   requiresPreviousSchool: boolean;
   requiresDeclarationName: boolean;
+  compact?: boolean;
 };
 
 export type MarkRow = {

@@ -175,6 +175,33 @@ const COLLEGE_BASE_SECTIONS: typeof BASE_SECTIONS = [
   },
 ];
 
+/* Short form for coaching: only the basic fields. */
+const COMPACT_BASE_SECTIONS: typeof BASE_SECTIONS = [
+  {
+    title: "A. Details",
+    fields: [
+      { key: "firstName", label: "Name", wide: true },
+      { key: "fatherName", label: "Father's name" },
+      { key: "motherName", label: "Mother's name" },
+      { key: "dateOfBirth", label: "Date of birth", date: true },
+      { key: "gender", label: "Gender", options: ["Male", "Female", "Other"] },
+      { key: "phone", label: "Mobile number" },
+      { key: "email", label: "Email", wide: true },
+    ],
+  },
+  {
+    title: "B. Address",
+    fields: [
+      { key: "address", label: "Village / address", wide: true },
+      { key: "postOffice", label: "Post office (P.O.)" },
+      { key: "policeStation", label: "Police station (P.S.)" },
+      { key: "city", label: "District" },
+      { key: "state", label: "State" },
+      { key: "pinCode", label: "PIN code" },
+    ],
+  },
+];
+
 const STAFF_BASE_SECTIONS: typeof BASE_SECTIONS = [
   {
     title: "A. Applicant Details",
@@ -235,6 +262,9 @@ ul.inst { margin: 4px 0 0 16px; padding: 0; }
 .office h3 { margin: 0 0 6px; font-size: 11px; }
 .chk { font-size: 14px; line-height: 1; }
 .small { font-size: 9.5px; color: #333; }
+.c .sec { margin-top: 8px; }
+.c .v { min-height: 22px; }
+.c .sign { margin-top: 30px; }
 `;
 
 function fieldHtml(
@@ -322,17 +352,24 @@ export function buildFormHtml(
   const college = options?.variant === "college";
   const staff = options?.variant === "staff";
   const program = options?.variant === "program";
+  const compact = !!profile.compact;
   const blank = !data;
   const base = data?.base || {};
   const details: Details = data?.details || {};
   const uploaded = data?.uploadedTypes || [];
 
-  const baseHtml = (staff ? STAFF_BASE_SECTIONS : college || program ? COLLEGE_BASE_SECTIONS : BASE_SECTIONS)
+  const baseHtml = (compact ? COMPACT_BASE_SECTIONS : staff ? STAFF_BASE_SECTIONS : college || program ? COLLEGE_BASE_SECTIONS : BASE_SECTIONS)
     .filter((s) => !s.needsPrevious || profile.requiresPreviousSchool)
     .map((section) => {
       const fields = section.fields
         .map((field) => {
-          let value = String(base[field.key] ?? "");
+          let value = String(
+            base[field.key] ??
+              details[field.key] ??
+              (field.key === "email" ? base.studentEmail : undefined) ??
+              (field.key === "phone" ? base.parentPhone : undefined) ??
+              "",
+          );
 
           if (field.date) value = fmtDate(base[field.key]);
           if (field.options && !blank) {
@@ -359,7 +396,7 @@ export function buildFormHtml(
 
   const letters = college || staff || program ? "CDEFGHIJKL" : "EFGHIJKLMN";
 
-  const profileHtml = profile.sections
+  const profileHtml = (compact ? [] : profile.sections)
     .map((section, index) => {
       const fields = section.fields
         .filter((f) => blank || isFieldVisible(f, details))
@@ -424,7 +461,9 @@ export function buildFormHtml(
     })
     .join("");
 
-  const documentsHtml = `<div class="sec"><h3>Documents to attach (self-attested photocopies, bring originals)</h3><table><tr><th>Document</th><th>Need</th><th>Status</th></tr>${docRows}</table><p class="small">Allowed upload formats: JPG, PNG or PDF, maximum 2 MB each.</p></div>`;
+  const documentsHtml = compact
+    ? ""
+    : `<div class="sec"><h3>Documents to attach (self-attested photocopies, bring originals)</h3><table><tr><th>Document</th><th>Need</th><th>Status</th></tr>${docRows}</table><p class="small">Allowed upload formats: JPG, PNG or PDF, maximum 2 MB each.</p></div>`;
 
   const signer = String(details.declarationName || "");
   const signImg = data?.signUrl
@@ -452,7 +491,7 @@ export function buildFormHtml(
   const classLine = blank
     ? `<span><b>${staff ? "Post applied for" : program ? `${profile.classLabel} applying for` : college ? "Program applying for" : "Class applying for"}:</b> ${
         staff ? esc(profile.classLabel) : program || college ? "______________________" : esc(profile.classLabel)
-      }</span><span><b>Session:</b> ____________</span>`
+      }</span><span><b>Session:</b> ____________</span>${compact ? "<span><b>Date:</b> ____________</span>" : ""}`
     : `<span><b>${staff ? "Post" : program ? profile.classLabel : college ? "Program" : "Class"}:</b> ${esc(data?.className || "")}${
         data?.sectionName ? ` (${esc(data.sectionName)})` : ""
       }</span><span><b>Application no.:</b> ${esc(
@@ -463,7 +502,7 @@ export function buildFormHtml(
 
   return `<!doctype html><html><head><meta charset="utf-8"><title>${esc(
     profile.title,
-  )}</title><style>${STYLE}</style></head><body>
+  )}</title><style>${STYLE}</style></head><body class="${compact ? "c" : ""}">
 <div class="head"><div><h1>${esc(
     institutionName || "School name: ______________________________",
   )}</h1><h2>${esc(profile.title)}</h2><p>${esc(

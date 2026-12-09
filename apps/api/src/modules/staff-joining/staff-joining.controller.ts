@@ -69,8 +69,10 @@ export class StaffJoiningController {
   }
 
   @Get('meta')
-  meta() {
-    return { profiles: this.joining.profiles() };
+  async meta(@Req() request: AuthenticatedRequest) {
+    return {
+      profiles: await this.joining.profiles(this.institutionId(request)),
+    };
   }
 
   @Get('students')

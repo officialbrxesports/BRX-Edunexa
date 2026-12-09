@@ -16,7 +16,7 @@ import { ParentsService, type ChildLinkInput } from '../users/parents.service';
 import { TeachersService } from '../users/teachers.service';
 import {
   JOIN_DOCUMENT_TYPES,
-  JOIN_PROFILES,
+  joinProfilesFor,
   JOIN_ROLES,
   type JoinRole,
   missingJoinDocuments,
@@ -76,8 +76,25 @@ export class StaffJoiningService {
     return this.parents.studentOptions(institutionId);
   }
 
-  profiles() {
-    return JOIN_PROFILES;
+  private async institutionType(institutionId: string) {
+    const row = await this.prisma.institutions.findUnique({
+      where: { id: institutionId },
+      select: { type: true },
+    });
+
+    return row?.type ?? null;
+  }
+
+  async profiles(institutionId: string) {
+    return joinProfilesFor(await this.institutionType(institutionId));
+  }
+
+  async missingDocs(institutionId: string, role: string, uploaded: string[]) {
+    return missingJoinDocuments(
+      role,
+      uploaded,
+      await this.institutionType(institutionId),
+    );
   }
 
   private role(value: unknown): JoinRole {
@@ -139,7 +156,10 @@ export class StaffJoiningService {
       );
     }
 
-    const checked = validateDetails(profileForRole(role), input.details);
+    const checked = validateDetails(
+      profileForRole(role, await this.institutionType(institutionId)),
+      input.details,
+    );
 
     const existingUser = await this.prisma.users.findUnique({
       where: { email },
@@ -276,6 +296,7 @@ export class StaffJoiningService {
       missingRequired: missingJoinDocuments(
         application.role,
         application.documents.map((doc) => doc.type),
+        await this.institutionType(institutionId),
       ),
     };
   }

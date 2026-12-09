@@ -219,16 +219,16 @@ export default function ProgramAdmissionManagement() {
 
     if (!values.firstName.trim()) return setError("First name is required.");
     if (!values.phone.trim()) return setError("Mobile number is required.");
-    if (!values.studentEmail.trim()) return setError("Email is required.");
+    if (!compact && !values.studentEmail.trim()) return setError("Email is required.");
     if (!targetId) return setError(`Select a ${noun}.`);
 
     const problem = firstProfileProblem(profile, details);
 
     if (problem) return setError(problem);
-    if (!declarationName.trim()) {
+    if (!compact && !declarationName.trim()) {
       return setError("Type the full name of the person signing the declaration.");
     }
-    if (!accepted) return setError("Please accept the declaration.");
+    if (!compact && !accepted) return setError("Please accept the declaration.");
 
     setWorking(true);
 
@@ -239,7 +239,7 @@ export default function ProgramAdmissionManagement() {
         if (value.trim()) body[key] = value.trim();
       }
 
-      body.details = { ...details, declarationName: declarationName.trim() };
+      body.details = compact ? { ...details } : { ...details, declarationName: declarationName.trim() };
       body.declarationAccepted = true;
 
       const created = await call("/program-admissions", json("POST", body));
@@ -388,6 +388,19 @@ export default function ProgramAdmissionManagement() {
     );
   }
 
+  const compact = !!profile?.compact;
+
+  const di = (k: string, l: string) => (
+    <label key={k} className="block text-xs font-semibold text-slate-600">
+      {l}
+      <input
+        value={String(details[k] ?? "")}
+        onChange={(e) => setDetails({ ...details, [k]: e.target.value })}
+        className={field}
+      />
+    </label>
+  );
+
   const set = (key: keyof typeof EMPTY, value: string) =>
     setValues((current) => ({ ...current, [key]: value }));
 
@@ -482,6 +495,44 @@ export default function ProgramAdmissionManagement() {
             <p className="text-xs text-amber-700">No active {noun} yet. Create one first, then admissions can use it.</p>
           )}
 
+          {compact ? (
+            <>
+              <div className="rounded border border-slate-200 p-3">
+                <h5 className="mb-3 text-sm font-bold text-slate-800">Applicant</h5>
+                <p className="mb-3 text-xs text-slate-500">Date: {new Date().toLocaleDateString("en-IN")}</p>
+                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                  {text("firstName", "Name *")}
+                  {text("fatherName", "Father's name")}
+                  {text("motherName", "Mother's name")}
+                  {text("dateOfBirth", "Date of birth", "date")}
+                  <label className="block text-xs font-semibold text-slate-600">
+                    Gender
+                    <select value={values.gender} onChange={(e) => set("gender", e.target.value)} className={field}>
+                      <option value="">Select</option>
+                      <option value="MALE">Male</option>
+                      <option value="FEMALE">Female</option>
+                      <option value="OTHER">Other</option>
+                    </select>
+                  </label>
+                  {text("phone", "Mobile number *")}
+                  {text("studentEmail", "Email", "email")}
+                </div>
+              </div>
+
+              <div className="rounded border border-slate-200 p-3">
+                <h5 className="mb-3 text-sm font-bold text-slate-800">Address</h5>
+                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                  {text("address", "Village / address")}
+                  {di("postOffice", "Post office (P.O.)")}
+                  {di("policeStation", "Police station (P.S.)")}
+                  {text("city", "District")}
+                  {text("state", "State")}
+                  {text("pinCode", "PIN code")}
+                </div>
+              </div>
+            </>
+          ) : (
+            <>
           <div className="rounded border border-slate-200 p-3">
             <h5 className="mb-3 text-sm font-bold text-slate-800">Applicant</h5>
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -517,8 +568,10 @@ export default function ProgramAdmissionManagement() {
           </div>
 
           {profile && <AdmissionClassFields profile={profile} details={details} onChange={setDetails} />}
+          </>
+          )}
 
-          {profile && (
+          {profile && !compact && (
             <div className="rounded border border-blue-100 bg-blue-50 p-3 text-xs text-blue-900">
               <p className="font-semibold">Documents to upload after saving:</p>
               <ul className="mt-1 list-disc pl-5">
@@ -531,15 +584,22 @@ export default function ProgramAdmissionManagement() {
 
           <PhotoSignaturePicker value={photoSign} onChange={setPhotoSign} />
 
+          {!compact && (
           <label className="block text-xs font-semibold text-slate-600">
             Type full name as signature (student or parent)
             <input value={declarationName} onChange={(e) => setDeclarationName(e.target.value)} maxLength={100} className={field} />
           </label>
+          )}
 
+          {!compact && (
           <label className="flex items-start gap-2 rounded border border-slate-200 p-3 text-xs text-slate-700">
             <input type="checkbox" checked={accepted} onChange={(e) => setAccepted(e.target.checked)} className="mt-0.5" />
             The applicant confirms the information is true and complete.
           </label>
+          )}
+          {compact && (
+            <p className="text-xs text-slate-500">By submitting this form you confirm that the information is true and complete.</p>
+          )}
 
           <button
             type="submit"

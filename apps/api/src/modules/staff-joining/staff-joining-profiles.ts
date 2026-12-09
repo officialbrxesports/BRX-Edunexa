@@ -382,10 +382,52 @@ JOIN_PROFILES.push({
   requiresDeclarationName: true,
 });
 
-export function profileForRole(role: string): Profile {
-  return (
-    JOIN_PROFILES.find((p) => p.id === `JOIN_${role}`) || JOIN_PROFILES[0]
+/** Coaching teachers use a short form with only the basic fields. */
+const COACHING_TEACHER: Profile = {
+  id: 'JOIN_TEACHER',
+  title: 'Teacher Joining Form',
+  classLabel: 'Teacher',
+  description: 'Joining form for teachers.',
+  compact: true,
+  sections: [
+    {
+      id: 'family',
+      title: 'Family',
+      fields: [text('motherName', "Mother's name", { maxLength: 120 })],
+    },
+    {
+      id: 'address',
+      title: 'Address',
+      fields: [
+        text('postOffice', 'Post office (P.O.)', { maxLength: 80 }),
+        text('policeStation', 'Police station (P.S.)', { maxLength: 80 }),
+      ],
+    },
+  ],
+  documents: [PHOTO, SIGN],
+  instructions: [
+    'Fill the form in capital letters with a blue or black pen.',
+    'The joining is final only after the institution approves the form.',
+  ],
+  requiresPreviousSchool: false,
+  requiresDeclarationName: false,
+};
+
+export function joinProfilesFor(institutionType?: string | null): Profile[] {
+  if (institutionType !== 'COACHING') return JOIN_PROFILES;
+
+  return JOIN_PROFILES.map((p) =>
+    p.id === 'JOIN_TEACHER' ? COACHING_TEACHER : p,
   );
+}
+
+export function profileForRole(
+  role: string,
+  institutionType?: string | null,
+): Profile {
+  const list = joinProfilesFor(institutionType);
+
+  return list.find((p) => p.id === `JOIN_${role}`) || list[0];
 }
 
 export const JOIN_DOCUMENT_TYPES: string[] = Array.from(
@@ -395,8 +437,9 @@ export const JOIN_DOCUMENT_TYPES: string[] = Array.from(
 export function missingJoinDocuments(
   role: string,
   uploadedTypes: string[],
+  institutionType?: string | null,
 ): string[] {
-  return profileForRole(role)
+  return profileForRole(role, institutionType)
     .documents.filter((doc) => doc.required && !uploadedTypes.includes(doc.type))
     .map((doc) => doc.label);
 }
